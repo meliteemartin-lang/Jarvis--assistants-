@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>JARVIS — Personal AI</title>
+<style>
+:root{--bg:#07111f;--panel:#0d1c2e;--line:#183b56;--cyan:#56d9ff;--muted:#9bb4c8;--white:#eefaff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#12314a 0,#07111f 48%);color:var(--white);font:16px system-ui,Arial,sans-serif;min-height:100vh}
+main{max-width:760px;margin:auto;padding:22px 16px 40px}.top{display:flex;align-items:center;justify-content:space-between}
+.brand{letter-spacing:.22em;color:var(--cyan);font-weight:800;font-size:14px}.status{font-size:12px;color:#9be8c1;border:1px solid #225943;border-radius:20px;padding:6px 10px}
+h1{text-align:center;font-size:clamp(32px,8vw,54px);letter-spacing:.12em;margin:34px 0 4px;text-shadow:0 0 22px #1b9ecb}
+.sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:22px}
+.orb-wrap{display:flex;justify-content:center;margin:22px 0}.orb{width:170px;height:170px;border-radius:50%;border:1px solid #3ac9f4;display:grid;place-items:center;background:radial-gradient(circle,#164a67 0,#0b2438 52%,#07111f 72%);box-shadow:0 0 24px #1b9ecb66,inset 0 0 28px #36cfff55;position:relative}
+.orb:before,.orb:after{content:"";position:absolute;border:1px solid #56d9ff66;border-radius:50%;inset:-12px}.orb:after{inset:-23px;border-style:dashed;opacity:.55}
+.orb span{font-size:48px;color:var(--cyan);text-shadow:0 0 18px var(--cyan)}
+.orb.listening{animation:pulse 1.1s infinite}.orb.speaking{box-shadow:0 0 40px #69ffd288,inset 0 0 34px #69ffd255}
+@keyframes pulse{50%{transform:scale(1.04);filter:brightness(1.4)}}
+.panel{background:#0b1a2acc;border:1px solid var(--line);border-radius:18px;padding:15px;margin-top:15px}
+.label{font-size:11px;letter-spacing:.14em;color:var(--cyan);text-transform:uppercase;margin-bottom:9px}
+#log{height:210px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.msg{padding:10px 12px;border-radius:13px;max-width:92%;line-height:1.45;font-size:14px;white-space:pre-wrap}
+.user{align-self:flex-end;background:#123d55}.assistant{align-self:flex-start;background:#13283b;border:1px solid #1d4058}
+.controls{display:flex;gap:9px;margin-top:12px}.controls input{min-width:0;flex:1;background:#071321;border:1px solid var(--line);border-radius:12px;padding:13px;color:white;font-size:15px}
+button{border:1px solid #287a9c;background:#10364d;color:white;border-radius:12px;padding:12px 14px;font-weight:650}
+button:active{transform:scale(.98)}.mic{width:100%;margin-top:12px;background:linear-gradient(90deg,#0e526d,#126083);font-size:15px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row select{flex:1;min-width:180px;background:#071321;color:white;border:1px solid var(--line);padding:10px;border-radius:10px}
+.note{color:var(--muted);font-size:12px;line-height:1.5}.warn{color:#ffd38a}.footer{text-align:center;color:#63839a;font-size:11px;margin-top:22px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="brand">PERSONAL AI PROJECT</div><div class="status" id="status">● READY</div></div>
+  <h1>JARVIS</h1><div class="sub">Your personal assistant · Prototype 0.1</div>
+  <div class="orb-wrap"><div class="orb" id="orb"><span>✦</span></div></div>
+  <section class="panel">
+    <div class="label">Conversation</div>
+    <div id="log" aria-live="polite"><div class="msg assistant">Hello. I am JARVIS, your personal assistant prototype. Type a message or use the microphone. My voice and conversation interface are active; my advanced AI brain will be connected in the next development step.</div></div>
+    <div class="controls"><input id="message" placeholder="Type a message to JARVIS…" autocomplete="off"><button id="send">Send</button></div>
+    <button class="mic" id="mic">🎙 Speak to JARVIS</button>
+  </section>
+  <section class="panel">
+    <div class="label">Voice settings</div>
+    <div class="row"><select id="voice"><option>Loading available voices…</option></select><button id="test">Test voice</button></div>
+    <p class="note">JARVIS selects an available English female-sounding voice when your phone provides one. Available voices depend on Android's text-to-speech settings and installed voice data.</p>
+  </section>
+  <section class="panel">
+    <div class="label">What works in this prototype</div>
+    <p class="note">✓ Futuristic interface · ✓ Text conversation · ✓ Speech output · ✓ Microphone input when supported · ✓ Local conversation history on this browser.</p>
+    <p class="note warn">This first prototype does not yet connect to an online AI model or control your phone. Never enter passwords, banking details or private information here.</p>
+  </section>
+  <div class="footer">JARVIS · Built step by step</div>
+</main>
+<script>
+const $=id=>document.getElementById(id), log=$('log'), orb=$('orb'), status=$('status');
+const synth=window.speechSynthesis;
+let voices=[];
+function addMsg(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;save();}
+function save(){try{localStorage.setItem('jarvis-chat-v1',log.innerHTML)}catch(e){}}
+try{const old=localStorage.getItem('jarvis-chat-v1');if(old)log.innerHTML=old}catch(e){}
+function loadVoices(){if(!synth)return;voices=synth.getVoices();const sel=$('voice');sel.innerHTML='';
+ const english=voices.filter(v=>/^en(-|_)/i.test(v.lang));
+ const candidates=english.filter(v=>/female|woman|zira|samantha|victoria|karen|moira|susan|aria|jenny|natasha/i.test(v.name));
+ const list=candidates.length?candidates:english.length?english:voices;
+ list.forEach(v=>{const o=document.createElement('option');o.value=voices.indexOf(v);o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o)});
+ if(!list.length){const o=document.createElement('option');o.textContent='No system voices found';sel.appendChild(o)}
+}
+if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
+function speak(text){if(!synth)return; synth.cancel();const u=new SpeechSynthesisUtterance(text);const v=voices[Number($('voice').value)];if(v)u.voice=v;u.lang=v?.lang||'en-US';u.rate=.96;u.pitch=1.08;u.onstart=()=>{orb.classList.add('speaking');status.textContent='● SPEAKING'};u.onend=()=>{orb.classList.remove('speaking');status.textContent='● READY'};synth.speak(u)}
+function reply(text){
+ const t=text.toLowerCase();let answer;
+ if(/\b(hello|hi|hey)\b/.test(t)) answer='Hello! It is good to hear from you. How can I help?';
+ else if(t.includes('your name')) answer='My name is JARVIS, your personal assistant.';
+ else if(t.includes('time')) answer='The time on your device is '+new Date().toLocaleTimeString()+'.';
+ else if(t.includes('date')) answer='Today on your device is '+new Date().toLocaleDateString()+'.';
+ else if(t.includes('who are you')) answer='I am JARVIS. This is my first prototype. My voice interface is working, and my online AI brain is the next feature we will build.';
+ else answer='I received your message: "'+text+'". My AI brain is not connected yet. In the next step, we will connect a language model so I can answer questions intelligently.';
+ addMsg(answer,'assistant');speak(answer);
+}
+function send(){const v=$('message').value.trim();if(!v)return;$('message').value='';addMsg(v,'user');reply(v)}
+$('send').onclick=send;$('message').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+$('test').onclick=()=>speak('Hello. I am JARVIS, your personal assistant. How may I help you today?');
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+$('mic').onclick=()=>{
+ if(!SR){addMsg('Speech recognition is not available in this browser. Try the latest Google Chrome and allow microphone access. You can still type messages.','assistant');return}
+ const r=new SR();r.lang='en-US';r.interimResults=false;r.maxAlternatives=1;
+ r.onstart=()=>{orb.classList.add('listening');status.textContent='● LISTENING';$('mic').textContent='Listening…'};
+ r.onresult=e=>{$('message').value=e.results[0][0].transcript;send()};
+ r.onerror=e=>addMsg('Microphone error: '+e.error+'. Check browser microphone permission and internet connection.','assistant');
+ r.onend=()=>{orb.classList.remove('listening');status.textContent='● READY';$('mic').textContent='🎙 Speak to JARVIS'};
+ try{r.start()}catch(e){addMsg('Could not start microphone. Please try again.','assistant')}
+};
+</script>
+</body></html>
